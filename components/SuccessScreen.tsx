@@ -32,7 +32,7 @@ export default function SuccessScreen({ pedido, onVoltar, onAgendar }: Props) {
           {leque.cartas.map((c, i) => (
             <span
               key={i}
-              className={`leque-carta absolute rounded-xl ${c.roxa ? "bg-[linear-gradient(145.98deg,#f7f1fe_33.39%,#d1b4f6_150.93%)] shadow-[0_1px_4px_rgba(90,64,181,.16)]" : "bg-[linear-gradient(145.98deg,#fff5e7_33.39%,#ffc992_150.93%)] shadow-[0_1px_4px_rgba(255,140,60,.16)]"}`}
+              className={`leque-carta absolute rounded-xl border ${c.roxa ? "border-[#e2d1fa] bg-[linear-gradient(145.98deg,#f7f1fe_33.39%,#d1b4f6_150.93%)] shadow-[0_1px_4px_rgba(90,64,181,.16)]" : "border-[#fde3c2] bg-[linear-gradient(145.98deg,#fff5e7_33.39%,#ffc992_150.93%)] shadow-[0_1px_4px_rgba(255,140,60,.16)]"}`}
               style={{ top: CARTA.topo, left: `calc(50% - ${CARTA.largura / 2}px)`, width: CARTA.largura, height: CARTA.altura, "--a": `${c.anguloGraus}deg`, "--d": `${c.atrasoMs}ms` } as CSSProperties}
             />
           ))}
