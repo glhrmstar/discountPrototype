@@ -135,13 +135,18 @@ export function PacoteCard({ pacote: p, qtd, onComprarAgora, onMais, onMenos, on
         </div>
       </div>
       <div className="flex flex-col gap-4 p-3">
-        {/* selo em 12px: preço longo + "ATÉ 30% OFF" não cabem lado a lado no card de 175px, então o selo sobe para cima do preço */}
-        <div className="flex min-h-9 flex-wrap-reverse items-center justify-between gap-x-1 gap-y-2">
-          <div className="flex flex-col gap-2 leading-none whitespace-nowrap">
-            {un.deCentavos > un.porCentavos && <s className="text-xs text-muted">{formatarBRL(un.deCentavos)}</s>}
+        {/*
+          Altura igual em todos os cards: selo (12px) sempre em cima do preço, e a linha do preço riscado
+          fica reservada mesmo sem desconto. Riscado e preço a 4px um do outro.
+        */}
+        <div className="flex flex-col items-start gap-2">
+          <SeloItem pacote={p} />
+          <div className="flex flex-col gap-1 leading-none whitespace-nowrap">
+            <s className={`text-xs text-muted ${un.deCentavos > un.porCentavos ? "" : "invisible"}`} aria-hidden={un.deCentavos <= un.porCentavos}>
+              {formatarBRL(un.deCentavos)}
+            </s>
             <span className="text-base font-semibold text-black">{formatarBRL(un.porCentavos)}</span>
           </div>
-          <SeloItem pacote={p} />
         </div>
         <div className="flex flex-col gap-2">
           <button type="button" onClick={() => onComprarAgora(p.id)} className="flex h-10 w-full items-center justify-center rounded-lg bg-cta px-4 text-sm font-medium whitespace-nowrap text-white">
