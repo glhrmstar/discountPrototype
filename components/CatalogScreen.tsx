@@ -135,12 +135,13 @@ export function PacoteCard({ pacote: p, qtd, onComprarAgora, onMais, onMenos, on
         </div>
       </div>
       <div className="flex flex-col gap-4 p-3">
-        <div className="flex min-h-9 items-center justify-between gap-1">
+        {/* selo em 12px: preço longo + "ATÉ 30% OFF" não cabem lado a lado no card de 175px, então o selo sobe para cima do preço */}
+        <div className="flex min-h-9 flex-wrap-reverse items-center justify-between gap-x-1 gap-y-2">
           <div className="flex flex-col gap-2 leading-none whitespace-nowrap">
             {un.deCentavos > un.porCentavos && <s className="text-xs text-muted">{formatarBRL(un.deCentavos)}</s>}
             <span className="text-base font-semibold text-black">{formatarBRL(un.porCentavos)}</span>
           </div>
-          <SeloItem pacote={p} mini />
+          <SeloItem pacote={p} />
         </div>
         <div className="flex flex-col gap-2">
           <button type="button" onClick={() => onComprarAgora(p.id)} className="flex h-10 w-full items-center justify-center rounded-lg bg-cta px-4 text-sm font-medium whitespace-nowrap text-white">
