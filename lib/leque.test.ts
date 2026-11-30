@@ -23,14 +23,14 @@ describe("montarLeque", () => {
     expect(l.cartas[0].anguloGraus).toBe(-45);
     expect(l.cartas[LEQUE_MAX - 1].anguloGraus).toBe(45);
   });
-  it("cor pelo que foi comprado: só avulsa laranja, só pacote roxa, mista as duas intercaladas", () => {
+  it("cor pelo que foi comprado: só avulsa laranja, só pacote roxa, mista com avulsas primeiro", () => {
     expect(montarLeque(3, 0).cartas.map((c) => c.roxa)).toEqual([false, false, false]);
     expect(montarLeque(3, 3).cartas.map((c) => c.roxa)).toEqual([true, true, true]);
-    expect(montarLeque(5, 3).cartas.map((c) => c.roxa)).toEqual([false, true, false, true, true]);
+    expect(montarLeque(5, 3).cartas.map((c) => c.roxa)).toEqual([false, false, true, true, true]);
   });
   it("compra mista tem pelo menos uma carta de cada cor, mesmo acima do limite", () => {
     const cores = coresLeque(LEQUE_MAX, 1, 20);
-    expect(cores.filter(Boolean)).toHaveLength(1);
+    expect(cores).toEqual([false, false, false, false, false, true]);
     expect(coresLeque(LEQUE_MAX, 19, 20).filter((c) => !c)).toHaveLength(1);
     expect(coresLeque(2, 1, 2)).toEqual([false, true]);
   });

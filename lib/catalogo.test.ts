@@ -12,6 +12,8 @@ import {
   pacotePorId,
   percentualDesconto,
   precoItem,
+  precoUnitario,
+  precoExibido,
   proximaFaixa,
   remover,
   resumo,
@@ -31,22 +33,23 @@ describe("vitrine", () => {
   it("sem filtro devolve o catálogo inteiro", () => {
     expect(filtrar(PACOTES, null)).toHaveLength(PACOTES.length);
   });
-  it("Descontos devolve só itens com preço riscado", () => {
-    expect(filtrar(PACOTES, "descontos").map((p) => p.id)).toEqual(["terapia-em-dia", "mental", "equilibrio", "check-up"]);
+  it("Promoções devolve os combos com desconto", () => {
+    expect(filtrar(PACOTES, "promo").map((p) => p.id)).toEqual(["terapia-em-dia", "mental", "equilibrio", "check-up"]);
+    expect(filtrar([{ ...pacotePorId("mental")!, precoPorCentavos: 40967 }], "promo")).toEqual([]);
   });
-  it("Avulsas devolve só itens sem tag", () => {
-    expect(filtrar(PACOTES, "avulsas").map((p) => p.id)).toEqual(["nutricionista", "psiquiatria", "psicologia", "clinico-geral", "especialista"]);
+  it("Filtrar por Consulta devolve só as avulsas", () => {
+    expect(filtrar(PACOTES, "consulta").map((p) => p.id)).toEqual(["nutricionista", "psiquiatria", "psicologia", "clinico-geral", "especialista"]);
   });
-  it("Pacotes devolve só itens com tag", () => {
-    expect(filtrar(PACOTES, "pacotes").map((p) => p.id)).toEqual(["terapia-em-dia", "mental", "equilibrio", "check-up"]);
+  it("Filtrar por Combo devolve só os combos", () => {
+    expect(filtrar(PACOTES, "combo").map((p) => p.id)).toEqual(["terapia-em-dia", "mental", "equilibrio", "check-up"]);
   });
   it("rótulo de tipo e compra com pacote", () => {
-    expect(rotuloTipo(pacotePorId("psicologia")!)).toBe("AVULSO");
-    expect(rotuloTipo(pacotePorId("mental")!)).toBe("PACOTE");
+    expect(rotuloTipo(pacotePorId("psicologia")!)).toBe("CONSULTA");
+    expect(rotuloTipo(pacotePorId("mental")!)).toBe("COMBO");
     expect(consultasPorTipo({ psicologia: 2 })).toEqual({ pacote: 0, avulsa: 2 });
     expect(consultasPorTipo({ mental: 1, nutricionista: 2 })).toEqual({ pacote: 3, avulsa: 2 });
     expect(consultasPorTipo({ "check-up": 2, mental: 0 })).toEqual({ pacote: 4, avulsa: 0 });
-    expect(nomeItem(pacotePorId("mental")!)).toBe("Pacote 1 Psiquiatria e 2 Psicologias");
+    expect(nomeItem(pacotePorId("mental")!)).toBe("Combo 1 Psiquiatria e 2 Psicologias");
     expect(nomeItem(pacotePorId("psicologia")!)).toBe("Psicologia");
   });
 });
@@ -62,7 +65,12 @@ describe("desconto progressivo (individuais)", () => {
   });
   it("preço com faixa aplicada e arredondado em centavos", () => {
     expect(precoItem(psicologia, 1)).toEqual({ deCentavos: 4990, porCentavos: 4990 });
-    expect(precoItem(psicologia, 3)).toEqual({ deCentavos: 14970, porCentavos: 12725 });
+    /* 3 × R$ 42,42 (R$ 49,90 com 15%): o total é o preço por consulta × quantidade */
+    expect(precoItem(psicologia, 3)).toEqual({ deCentavos: 14970, porCentavos: 12726 });
+    expect(precoUnitario(psicologia, 3)).toBe(4242);
+    expect(precoUnitario(pacotePorId("nutricionista")!, 8)).toBe(4193);
+    expect(precoExibido(psicologia, 3)).toEqual({ deCentavos: 4990, porCentavos: 4242 });
+    expect(precoExibido(pacotePorId("mental")!, 2)).toEqual({ deCentavos: 81934, porCentavos: 49980 });
     expect(percentualDesconto(psicologia, 8)).toBe(30);
   });
 });
@@ -98,7 +106,7 @@ describe("resumo", () => {
     expect(resumo({ "check-up": 1, psicologia: 2 })).toEqual({
       quantidade: 3,
       totalDeCentavos: 26960,
-      totalPorCentavos: 16973,
+      totalPorCentavos: 16974,
     });
   });
   it("ignora ids desconhecidos e quantidades inválidas", () => {

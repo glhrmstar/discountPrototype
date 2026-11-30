@@ -16,12 +16,12 @@ export type Leque = { cartas: Carta[]; alturaPx: number; textoAposMs: number };
 
 /**
  * Cor de cada carta pelo que foi comprado: só avulsas = laranja, só pacotes = roxa, compra mista = as duas.
- * Na mista a proporção segue as consultas (com pelo menos 1 carta de cada cor) e as cores são intercaladas.
+ * Na mista a proporção segue as consultas (com pelo menos 1 carta de cada cor); avulsas primeiro, agrupadas.
  */
 export function coresLeque(n: number, consultasDePacote: number, totalConsultas: number): boolean[] {
   let roxas = totalConsultas > 0 ? Math.round((n * consultasDePacote) / totalConsultas) : 0;
   if (consultasDePacote > 0 && consultasDePacote < totalConsultas) roxas = Math.min(n - 1, Math.max(1, roxas));
-  return Array.from({ length: n }, (_, i) => Math.floor(((i + 1) * roxas) / n) > Math.floor((i * roxas) / n));
+  return Array.from({ length: n }, (_, i) => i >= n - roxas);
 }
 
 export function montarLeque(totalConsultas: number, consultasDePacote = 0): Leque {

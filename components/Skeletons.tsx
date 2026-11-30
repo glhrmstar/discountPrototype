@@ -31,14 +31,14 @@ export default function Skeleton({ tela }: { tela: TelaComSkeleton }) {
       <div aria-busy="true" aria-label="Carregando" className="flex flex-col gap-6 px-4">
         <Header titulo="Comprar consulta" />
         <Col><K w="88%" h={26} /><K w="62%" h={26} /></Col>
-        <div className="flex gap-2"><K w="108px" h={37} r={999} /><K w="108px" h={37} r={999} /><K w="108px" h={37} r={999} /></div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex gap-2"><K w="83px" h={37} r={999} /><K w="87px" h={37} r={999} /><K w="104px" h={37} r={999} /></div>
+        <div className="grid grid-cols-2 gap-x-2 gap-y-6">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="flex flex-col gap-6 rounded-xl bg-[#f7f8fa] p-3">
-              <Row><K w="45%" h={12} /><K w="56px" h={22} r={999} /></Row>
-              <Col><K w="85%" h={22} /><K w="55%" h={22} /></Col>
-              <Col><K w="40%" h={10} /><K w="50%" h={16} /></Col>
-              <K w="100%" h={40} />
+            <div key={i} className="flex flex-col gap-4 rounded-xl bg-[#f7f8fa] p-3">
+              <K w="45%" h={10} />
+              <K w="75%" h={22} className="my-5" />
+              <Row><K w="50%" h={16} /><K w="56px" h={18} r={999} /></Row>
+              <Col><K w="100%" h={40} /><K w="100%" h={40} /></Col>
             </div>
           ))}
         </div>
@@ -48,16 +48,16 @@ export default function Skeleton({ tela }: { tela: TelaComSkeleton }) {
     return (
       <div aria-busy="true" aria-label="Carregando" className="flex flex-col gap-8 px-4">
         <Header titulo="Revisar carrinho" />
-        <div className="flex flex-col gap-4">
-          <K w="170px" h={18} />
+        <div className="flex flex-col gap-8 border-b border-[#dcdcdc] pb-8">
           {[0, 1].map((i) => (
-            <div key={i} className="flex flex-col gap-4 border-b border-[#dcdcdc] pb-6">
-              <div className="flex items-start gap-3">
-                <K w="42px" h={74} r={12} />
-                <div className="flex flex-1 flex-col gap-2"><K w="45%" h={12} /><K w="70%" h={20} /><K w="40%" h={20} /></div>
-                <K w="64px" h={30} />
+            <div key={i} className={`flex flex-col gap-6 ${i ? "border-t border-[#dcdcdc] pt-8" : ""}`}>
+              <div className="flex items-center gap-3">
+                <K w="32px" h={54} r={12} />
+                <div className="flex flex-1"><K w="60%" h={20} /></div>
+                <K w="80px" h={23} r={999} />
               </div>
-              <Row><K w="60px" h={18} /><K w="138px" h={40} /></Row>
+              <Col><K w="120px" h={14} /><K w="90px" h={20} /></Col>
+              <Row><K w="53px" h={15} /><K w="116px" h={40} /></Row>
             </div>
           ))}
         </div>

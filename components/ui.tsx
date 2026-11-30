@@ -6,15 +6,28 @@ import {
   FAIXAS,
   LIMITE_POR_PACOTE,
   formatarBRL,
+  percentualDesconto,
+  precoUnitario,
   proximaFaixa,
   resumo,
   rotuloItens,
   type Itens,
+  type Pacote,
 } from "@/lib/catalogo";
 
-/** Selo verde "50% OFF". */
-export function Selo({ pct }: { pct: number }) {
-  return <span className="rounded-full bg-ok px-2 py-1 text-xs font-bold whitespace-nowrap text-white">{pct}% OFF</span>;
+/** Selo verde "50% OFF". mini: 8px (card da galeria). */
+export function Selo({ pct, mini }: { pct: number; mini?: boolean }) {
+  return <span className={`rounded-full bg-ok px-2 py-1 font-bold whitespace-nowrap text-white ${mini ? "text-[8px]" : "text-xs"}`}>{pct}% OFF</span>;
+}
+
+/** Selo dourado das consultas avulsas: o desconto progressivo chega até a última faixa ("ATÉ 30% OFF"). */
+export function SeloAte({ mini }: { mini?: boolean }) {
+  return <span className={`rounded-full bg-ouro px-2 py-1 font-bold whitespace-nowrap text-white ${mini ? "text-[8px]" : "text-xs"}`}>ATÉ {FAIXAS[FAIXAS.length - 1][1]}% OFF</span>;
+}
+
+/** Selo do item: % OFF verde no combo, "ATÉ 30% OFF" dourado na consulta avulsa. */
+export function SeloItem({ pacote: p, mini }: { pacote: Pacote; mini?: boolean }) {
+  return p.tag ? <Selo pct={percentualDesconto(p)} mini={mini} /> : <SeloAte mini={mini} />;
 }
 
 type StepperProps = {
@@ -50,10 +63,14 @@ export function Stepper({ qtd, nome, onMais, onMenos, onRemover, laranja, classN
   );
 }
 
-/** Barra de desconto progressivo das consultas individuais (2/4/6/8 → 15/20/25/30%). */
-export function Progresso({ qtd, pequeno }: { qtd: number; pequeno?: boolean }) {
+/**
+ * Barra de desconto progressivo das consultas avulsas (2/4/6/8 → 15/20/25/30%).
+ * A mensagem fala em preço por consulta (Figma 245:1548); na última faixa, "Desconto máximo garantido!" (Figma 245:1812).
+ * pequeno: versão do carrinho (14px, em linha).
+ */
+export function Progresso({ pacote, qtd, pequeno }: { pacote: Pacote; qtd: number; pequeno?: boolean }) {
   const prox = proximaFaixa(qtd);
-  const maximo = FAIXAS[FAIXAS.length - 1][1];
+  const quebra = pequeno ? " " : <br />;
   let anterior = 0;
   const barras = FAIXAS.map(([min]) => {
     const ok = qtd >= min;
@@ -63,19 +80,19 @@ export function Progresso({ qtd, pequeno }: { qtd: number; pequeno?: boolean }) 
   });
   return (
     <div className="flex flex-col gap-3">
-      <p className={pequeno ? "text-xs leading-normal" : "text-xl leading-normal"}>
+      <p className={pequeno ? "text-sm leading-[1.5]" : "text-xl leading-[1.5]"}>
         {prox ? (
           <>
-            Adicione mais {prox.faltam} {prox.faltam === 1 ? "consulta" : "consultas"} e <b className="font-bold">ganhe {prox.pct}% de desconto.</b>
+            Adicione mais {prox.faltam} {prox.faltam === 1 ? "consulta" : "consultas"}{quebra}e pague <b className="font-bold">{formatarBRL(precoUnitario(pacote, qtd + prox.faltam))} por consulta</b>
           </>
         ) : (
           <>
-            Parabéns! Você garantiu o <b className="font-bold">desconto máximo de {maximo}%!</b>
+            <b className="font-bold">Desconto máximo garantido!</b>{quebra}Você paga {formatarBRL(precoUnitario(pacote, qtd))} por consulta.
           </>
         )}
       </p>
       <div className="flex flex-col gap-2" aria-hidden>
-        <div className={`grid grid-cols-4 ${pequeno ? "gap-1" : "gap-[5px]"}`}>
+        <div className="grid grid-cols-4 gap-[5px]">
           {barras.map((b) => (
             <span key={b.min} className="h-1 overflow-hidden rounded-full bg-surface">
               <span className={`block h-full rounded-full transition-[width] duration-300 ${b.ok ? "bg-ok" : "bg-cta"}`} style={{ width: `${b.largura}%` }} />
@@ -85,7 +102,7 @@ export function Progresso({ qtd, pequeno }: { qtd: number; pequeno?: boolean }) 
         <div className="grid grid-cols-4 gap-1">
           {FAIXAS.map(([min, pct]) => (
             <span key={min} className="flex justify-center text-xs leading-none whitespace-nowrap text-muted">
-              {qtd >= min ? <Icon name="check" size={12} /> : `${min} cons. ${pct}%`}
+              {qtd >= min ? <Icon name="check" size={12} /> : `${pct}% OFF`}
             </span>
           ))}
         </div>
