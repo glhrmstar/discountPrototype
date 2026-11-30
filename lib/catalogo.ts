@@ -4,12 +4,15 @@
  * Valores sempre em centavos para não acumular erro de ponto flutuante.
  */
 
-/** Sem filtro (null) mostra tudo; tocar de novo no chip ativo desliga o filtro. */
-export type Filtro = "descontos" | "avulsas" | "pacotes";
+/**
+ * Filtros da galeria (Figma 242:1271). null = Destaques (padrão: tudo, na ordem de vendas).
+ * "promo" = Promoções (combos com selo verde de % OFF); "consulta" e "combo" vêm do "Filtrar por".
+ */
+export type Filtro = "promo" | "consulta" | "combo";
 
 export type Pacote = {
   id: string;
-  /** Rótulo do pacote ("PACOTE" ou nome próprio, como "Check-up"). Com tag: desconto fixo; sem tag: consulta avulsa. */
+  /** Rótulo do combo ("COMBO" ou nome próprio, como "Check-up"). Com tag: combo com desconto fixo; sem tag: consulta avulsa. */
   tag?: string;
   /**
    * Consultas incluídas em 1 unidade, uma por linha (o card reserva sempre duas linhas).
@@ -41,22 +44,22 @@ export const PESSOAS: readonly Pessoa[] = [
  */
 export const PACOTES: readonly Pacote[] = [
   { id: "nutricionista", linhas: ["Nutricionista"], precoDeCentavos: 5990, precoPorCentavos: 5990 },
-  { id: "terapia-em-dia", tag: "PACOTE", linhas: ["2 Psicologias"], precoDeCentavos: 19980, precoPorCentavos: 9990 },
+  { id: "terapia-em-dia", tag: "COMBO", linhas: ["2 Psicologias"], precoDeCentavos: 19980, precoPorCentavos: 9990 },
   { id: "psiquiatria", linhas: ["Psiquiatria"], precoDeCentavos: 18890, precoPorCentavos: 18890 },
   { id: "psicologia", linhas: ["Psicologia"], precoDeCentavos: 4990, precoPorCentavos: 4990 },
   { id: "clinico-geral", linhas: ["Clínico geral"], precoDeCentavos: 4990, precoPorCentavos: 4990 },
   { id: "especialista", linhas: ["Especialista"], precoDeCentavos: 11997, precoPorCentavos: 11997 },
-  { id: "mental", tag: "PACOTE", linhas: ["1 Psiquiatria", "2 Psicologias"], precoDeCentavos: 40967, precoPorCentavos: 24990 },
-  { id: "equilibrio", tag: "PACOTE", linhas: ["1 Endócrino", "1 Nutri"], precoDeCentavos: 21039, precoPorCentavos: 15990 },
+  { id: "mental", tag: "COMBO", linhas: ["1 Psiquiatria", "2 Psicologias"], precoDeCentavos: 40967, precoPorCentavos: 24990 },
+  { id: "equilibrio", tag: "COMBO", linhas: ["1 Endócrino", "1 Nutri"], precoDeCentavos: 21039, precoPorCentavos: 15990 },
   { id: "check-up", tag: "Check-up", linhas: ["1 Clínico geral", "1 Nutri"], precoDeCentavos: 16980, precoPorCentavos: 8490 },
 ];
 
 export const pacotePorId = (id: string) => PACOTES.find((p) => p.id === id);
 export const ehIndividual = (p: Pacote) => !p.tag;
-/** Nome acessível do item: vários pacotes têm a mesma tag ("PACOTE"), então o nome lista as consultas. */
-export const nomeItem = (p: Pacote) => (p.tag ? `Pacote ${p.linhas.join(" e ")}` : p.linhas[0]);
-/** Rótulo de tipo mostrado nos cards e no carrinho. */
-export const rotuloTipo = (p: Pacote) => p.tag ?? "AVULSO";
+/** Nome acessível do item: vários combos têm a mesma tag ("COMBO"), então o nome lista as consultas. */
+export const nomeItem = (p: Pacote) => (p.tag ? `Combo ${p.linhas.join(" e ")}` : p.linhas[0]);
+/** Rótulo de tipo mostrado nos cards: "CONSULTA" (avulsa, laranja) ou o rótulo do combo (roxo). */
+export const rotuloTipo = (p: Pacote) => p.tag ?? "CONSULTA";
 /** Quantas consultas vieram de pacotes e quantas de avulsas. Define a cor das cartas da tela de conclusão. */
 export function consultasPorTipo(itens: Itens, pacotes: readonly Pacote[] = PACOTES): { pacote: number; avulsa: number } {
   const porId = new Map(pacotes.map((p) => [p.id, p]));
@@ -95,18 +98,34 @@ export function percentualDesconto(p: Pacote, qtd = 1): number {
   return Math.round((1 - p.precoPorCentavos / p.precoDeCentavos) * 100);
 }
 
-/** Preço de uma linha do carrinho (pacote × quantidade). */
-export function precoItem(p: Pacote, qtd: number): { deCentavos: number; porCentavos: number } {
-  const de = p.precoDeCentavos * qtd;
-  if (ehIndividual(p)) return { deCentavos: de, porCentavos: Math.round((de * (100 - descontoIndividual(qtd))) / 100) };
-  return { deCentavos: de, porCentavos: p.precoPorCentavos * qtd };
+/**
+ * Preço por consulta avulsa já com o desconto da faixa, arredondado ao centavo (meio para cima).
+ * O total é esse preço × quantidade, para a conta na tela sempre fechar (ex.: 2 × R$ 50,92 = R$ 101,84).
+ * A validar com Pagamentos: o valor cobrado precisa ser igual ao mostrado.
+ */
+export function precoUnitario(p: Pacote, qtd: number): number {
+  if (!ehIndividual(p)) return p.precoPorCentavos;
+  return Math.round((p.precoDeCentavos * (100 - descontoIndividual(qtd))) / 100);
 }
 
-/** "Descontos" = itens com preço riscado na vitrine; "Avulsas" = sem tag; "Pacotes" = com tag; null = todos. */
+/** Preço de uma linha do carrinho (item × quantidade). */
+export function precoItem(p: Pacote, qtd: number): { deCentavos: number; porCentavos: number } {
+  return { deCentavos: p.precoDeCentavos * qtd, porCentavos: precoUnitario(p, qtd) * qtd };
+}
+
+/**
+ * Preço exibido no item ("Original" riscado e o valor em destaque): consulta avulsa mostra o preço por consulta;
+ * combo mostra o preço do combo × quantidade.
+ */
+export function precoExibido(p: Pacote, qtd: number): { deCentavos: number; porCentavos: number } {
+  return ehIndividual(p) ? { deCentavos: p.precoDeCentavos, porCentavos: precoUnitario(p, qtd) } : precoItem(p, qtd);
+}
+
+/** null = Destaques (tudo); Promoções = combos com desconto; Consulta = avulsas; Combo = com tag. */
 export function filtrar(pacotes: readonly Pacote[], filtro: Filtro | null): Pacote[] {
-  if (filtro === "descontos") return pacotes.filter((p) => { const v = precoItem(p, 1); return v.deCentavos > v.porCentavos; });
-  if (filtro === "avulsas") return pacotes.filter((p) => !p.tag);
-  if (filtro === "pacotes") return pacotes.filter((p) => p.tag);
+  if (filtro === "promo") return pacotes.filter((p) => !!p.tag && percentualDesconto(p) > 0);
+  if (filtro === "consulta") return pacotes.filter((p) => !p.tag);
+  if (filtro === "combo") return pacotes.filter((p) => !!p.tag);
   return [...pacotes];
 }
 
@@ -125,7 +144,7 @@ export function diminuir(itens: Itens, id: string): Itens {
   return { ...itens, [id]: atual - 1 };
 }
 
-/** Remove o pacote inteiro do carrinho (lixeira, "Limpar" e "Remover"). */
+/** Remove o item inteiro do carrinho (lixeira, "Limpar" e "Remover"). */
 export function remover(itens: Itens, id: string): Itens {
   if (!(id in itens)) return itens;
   const { [id]: _removido, ...resto } = itens;

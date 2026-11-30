@@ -1,22 +1,13 @@
 "use client";
 
-import { BarraInferior, BotaoVerCarrinho, Header, Selo, Stepper, Totais } from "@/components/ui";
-import {
-  PACOTES,
-  filtrar,
-  formatarBRL,
-  percentualDesconto,
-  precoItem,
-  resumo,
-  nomeItem,
-  rotuloTipo,
-  type Filtro,
-  type Itens,
-  type Pacote,
-} from "@/lib/catalogo";
+import { useEffect, useRef, useState } from "react";
+import { BarraInferior, BotaoVerCarrinho, Header, SeloItem, Stepper, Totais } from "@/components/ui";
+import { PACOTES, filtrar, formatarBRL, nomeItem, precoItem, resumo, rotuloTipo, type Filtro, type Itens, type Pacote } from "@/lib/catalogo";
 
 export type AcoesItem = {
-  onComprar: (id: string) => void;
+  /** "Comprar agora": abre a compra imediata só deste item, sem mexer no carrinho. */
+  onComprarAgora: (id: string) => void;
+  /** "Adicionar item" e "+": coloca no carrinho. */
   onMais: (id: string) => void;
   onMenos: (id: string) => void;
   onRemover: (id: string) => void;
@@ -24,53 +15,93 @@ export type AcoesItem = {
 
 type Props = AcoesItem & {
   itens: Itens;
-  /** null = sem filtro (vitrine inteira). */
+  /** null = Destaques (padrão). */
   filtro: Filtro | null;
-  /** Tocar no chip ativo desliga o filtro. */
-  onFiltro: (f: Filtro) => void;
-  onAbrir: (id: string) => void;
+  onFiltro: (f: Filtro | null) => void;
   onVoltar: () => void;
   onCarrinho: () => void;
 };
 
-const FILTROS: { id: Filtro; rotulo: string }[] = [
-  { id: "descontos", rotulo: "Descontos" },
-  { id: "avulsas", rotulo: "Avulsas" },
-  { id: "pacotes", rotulo: "Pacotes" },
+/** Opções do "Filtrar por", com a cor do tipo. */
+const TIPOS: { id: Filtro; rotulo: string; cor: string }[] = [
+  { id: "consulta", rotulo: "Consulta", cor: "#ffc992" },
+  { id: "combo", rotulo: "Combo", cor: "#ebd7fe" },
 ];
 
-/** Degradês por tipo: laranja = avulsa, roxo = pacote (mesmas paradas). */
-export const degrade = (pacote: boolean, angulo = 162.86) =>
-  `linear-gradient(${angulo}deg,${pacote ? "#f7f1fe" : "#fff5e7"} 33.39%,${pacote ? "#d1b4f6" : "#ffc992"} 150.93%)`;
+/** Degradês por tipo: laranja = consulta avulsa, roxo = combo (mesmas paradas). */
+export const degrade = (combo: boolean, angulo = 165.76) =>
+  `linear-gradient(${angulo}deg,${combo ? "#f8f1ff" : "#fff5e7"} 33.39%,${combo ? "#ebd7fe" : "#ffc992"} 150.93%)`;
 
-/** Telas 3 e 5 — "Comprar consulta" (catálogo) e item adicionado com barra do carrinho. */
-export default function CatalogScreen({ itens, filtro, onFiltro, onAbrir, onVoltar, onCarrinho, ...acoes }: Props) {
+const chip = (on: boolean) =>
+  `flex items-center justify-center gap-2.5 rounded-full border bg-white p-2.5 text-xs whitespace-nowrap ${on ? "border-black" : "border-[#dcdcdc]"}`;
+
+/** Telas 3 e 5 — "Comprar consulta" (galeria, Figma 242:1263) e item adicionado com barra do carrinho. */
+export default function CatalogScreen({ itens, filtro, onFiltro, onVoltar, onCarrinho, ...acoes }: Props) {
   const lista = filtrar(PACOTES, filtro);
   const total = resumo(itens);
+  const [aberto, setAberto] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
+  const tipo = TIPOS.find((t) => t.id === filtro);
+
+  /* fecha a lista do "Filtrar por" ao tocar fora ou com Esc */
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: PointerEvent) => {
+      if (!menu.current?.contains(e.target as Node)) setAberto(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAberto(false);
+    document.addEventListener("pointerdown", fora);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", fora);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [aberto]);
 
   return (
     <div className={`flex flex-col gap-6 px-4 leading-[normal] ${total.quantidade ? "pb-[calc(110px+env(safe-area-inset-bottom))]" : "pb-[calc(24px+env(safe-area-inset-bottom))]"}`}>
       <Header titulo="Comprar consulta" onVoltar={onVoltar} />
       <h2 className="text-2xl font-semibold">Selecione as consultas que deseja comprar</h2>
 
+      {/* Destaques (padrão), Promoções e "Filtrar por" (Consulta ou Combo) */}
       <div className="flex gap-2" role="group" aria-label="Filtros">
-        {FILTROS.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            aria-pressed={filtro === f.id}
-            onClick={() => onFiltro(f.id)}
-            className={`flex w-[108px] justify-center rounded-full border p-2.5 text-xs whitespace-nowrap ${filtro === f.id ? "border-black" : "border-[#dcdcdc]"}`}
-          >
-            {f.rotulo}
+        <button type="button" aria-pressed={!filtro} onClick={() => onFiltro(null)} className={chip(!filtro)}>Destaques</button>
+        <button type="button" aria-pressed={filtro === "promo"} onClick={() => onFiltro("promo")} className={chip(filtro === "promo")}>Promoções</button>
+        <div ref={menu} className="relative">
+          <button type="button" aria-haspopup="listbox" aria-expanded={aberto} onClick={() => setAberto((a) => !a)} className={chip(!!tipo)}>
+            {tipo?.rotulo ?? "Filtrar por"}
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+              <path d="M3 6l5 5 5-5" stroke="#000" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
-        ))}
+          {aberto && (
+            <div role="listbox" aria-label="Filtrar por" className="absolute top-[calc(100%+8px)] left-0 z-10 flex min-w-40 flex-col rounded-xl border border-[#dcdcdc] bg-white p-1 shadow-[0_8px_24px_rgba(0,0,0,.08)]">
+              {TIPOS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="option"
+                  aria-selected={filtro === t.id}
+                  onClick={() => {
+                    /* tocar de novo no tipo marcado volta para Destaques */
+                    onFiltro(filtro === t.id ? null : t.id);
+                    setAberto(false);
+                  }}
+                  className={`flex items-center gap-2 rounded-lg p-3 text-left text-sm ${filtro === t.id ? "font-semibold" : ""}`}
+                >
+                  <span aria-hidden className="size-3 shrink-0 rounded" style={{ background: t.cor }} />
+                  {t.rotulo}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
-      <ul className="grid grid-cols-2 gap-2">
+      <ul className="grid grid-cols-2 gap-x-2 gap-y-6">
         {lista.map((p) => (
           <li key={p.id} className="self-start">
-            <PacoteCard pacote={p} qtd={itens[p.id] ?? 0} onAbrir={() => onAbrir(p.id)} {...acoes} />
+            <PacoteCard pacote={p} qtd={itens[p.id] ?? 0} {...acoes} />
           </li>
         ))}
       </ul>
@@ -85,56 +116,44 @@ export default function CatalogScreen({ itens, filtro, onFiltro, onAbrir, onVolt
   );
 }
 
-type CardProps = AcoesItem & { pacote: Pacote; qtd: number; onAbrir?: () => void; className?: string };
+type CardProps = AcoesItem & { pacote: Pacote; qtd: number; className?: string };
 
-/** Card do catálogo (também usado em "Compre também"). Com o item no carrinho, tocar no card abre o detalhe. */
-export function PacoteCard({ pacote: p, qtd, onComprar, onMais, onMenos, onRemover, onAbrir, className = "" }: CardProps) {
+/**
+ * Card da galeria (também usado em "Compre também"), Figma 246:2149 / 246:2169:
+ * topo de 103px com o tipo e as consultas; embaixo o preço com o selo e as ações.
+ */
+export function PacoteCard({ pacote: p, qtd, onComprarAgora, onMais, onMenos, onRemover, className = "" }: CardProps) {
   const un = precoItem(p, 1);
   const nome = nomeItem(p);
-  const linhas = p.linhas; /* consultas fixas do pacote (ex.: "2 Psicologias"); não mudam com a quantidade */
-  const abrivel = qtd > 0 && onAbrir;
   return (
-    <article
-      aria-label={nome}
-      onClick={(e) => {
-        if (abrivel && !(e.target as HTMLElement).closest("button")) onAbrir();
-      }}
-      className={`flex flex-col gap-4 overflow-hidden rounded-2xl border border-[#dcdcdc] bg-white ${abrivel ? "cursor-pointer" : ""} ${className}`}
-    >
-      {/* Figma 97:137: topo em degradê (laranja = avulsa, roxo = pacote) com tag e consultas; preço e ação no fundo branco */}
-      <div className={`flex flex-col gap-[35px] p-3 ${p.tag ? "text-roxo" : "text-wine"}`} style={{ background: degrade(!!p.tag) }}>
-        {/* Avulsa: só a tag "AVULSO" (sem selo, não tem desconto com 1 unidade); a altura da linha é a mesma */}
-        <div className="flex h-[23px] items-center justify-between">
-          <span className="text-[10px] font-bold whitespace-nowrap">{rotuloTipo(p)}</span>
-          {p.tag && <Selo pct={percentualDesconto(p)} />}
-        </div>
-        {/* Com uma linha só, a consulta fica embaixo; a linha de cima é reservada e invisível */}
-        <div className="flex flex-col gap-1 text-xl leading-[normal]">
-          {linhas[1] ? (
-            <>
-              <span>{linhas[0]}</span>
-              <span>{linhas[1]}</span>
-            </>
-          ) : (
-            <>
-              <span className="invisible" aria-hidden>{linhas[0]}</span>
-              <span>{linhas[0]}</span>
-            </>
-          )}
+    <article aria-label={nome} className={`flex flex-col overflow-hidden rounded-xl border border-[#c5c5c5] bg-white ${className}`}>
+      <div className={`flex h-[103px] flex-col gap-3 p-3 ${p.tag ? "text-roxo" : "text-wine"}`} style={{ background: degrade(!!p.tag) }}>
+        <span className="text-[10px] font-bold whitespace-nowrap">{rotuloTipo(p)}</span>
+        {/* consultas centralizadas no espaço abaixo do tipo */}
+        <div className="flex flex-1 flex-col justify-center gap-1 text-xl leading-[normal]">
+          {p.linhas.map((l) => <span key={l}>{l}</span>)}
         </div>
       </div>
-      <div className="flex flex-col gap-1 px-3 leading-none">
-        <s className={`text-xs leading-none text-muted ${un.deCentavos > un.porCentavos ? "" : "invisible"}`}>{formatarBRL(un.deCentavos)}</s>
-        <span className="text-base leading-none font-semibold text-black">{formatarBRL(un.porCentavos)}</span>
-      </div>
-      <div className="px-3 pb-3">
-        {qtd > 0 ? (
-          <Stepper laranja qtd={qtd} nome={nome} onMais={() => onMais(p.id)} onMenos={() => onMenos(p.id)} onRemover={() => onRemover(p.id)} className="border border-[#dcdcdc]" />
-        ) : (
-          <button type="button" onClick={() => onComprar(p.id)} className="flex h-10 w-full items-center justify-center rounded-lg bg-cta px-4 text-sm font-medium whitespace-nowrap text-white">
+      <div className="flex flex-col gap-4 p-3">
+        <div className="flex min-h-9 items-center justify-between gap-1">
+          <div className="flex flex-col gap-2 leading-none whitespace-nowrap">
+            {un.deCentavos > un.porCentavos && <s className="text-xs text-muted">{formatarBRL(un.deCentavos)}</s>}
+            <span className="text-base font-semibold text-black">{formatarBRL(un.porCentavos)}</span>
+          </div>
+          <SeloItem pacote={p} mini />
+        </div>
+        <div className="flex flex-col gap-2">
+          <button type="button" onClick={() => onComprarAgora(p.id)} className="flex h-10 w-full items-center justify-center rounded-lg bg-cta px-4 text-sm font-medium whitespace-nowrap text-white">
             Comprar agora
           </button>
-        )}
+          {qtd > 0 ? (
+            <Stepper laranja qtd={qtd} nome={nome} onMais={() => onMais(p.id)} onMenos={() => onMenos(p.id)} onRemover={() => onRemover(p.id)} className="border border-[#dcdcdc]" />
+          ) : (
+            <button type="button" onClick={() => onMais(p.id)} className="flex h-10 w-full items-center justify-center rounded-lg border border-muted bg-white px-4 text-sm font-medium whitespace-nowrap text-black">
+              Adicionar item
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );

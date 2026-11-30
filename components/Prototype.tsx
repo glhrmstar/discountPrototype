@@ -2,31 +2,32 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import BottomNav from "@/components/BottomNav";
+import BuyNowScreen from "@/components/BuyNowScreen";
 import CartScreen, { type OpcaoMetodo } from "@/components/CartScreen";
 import CatalogScreen from "@/components/CatalogScreen";
 import ChangeMethodSheet from "@/components/ChangeMethodSheet";
 import HomeScreen from "@/components/HomeScreen";
 import NewCardSheet from "@/components/NewCardSheet";
 import NoticeSheet from "@/components/NoticeSheet";
-import PackageSheet from "@/components/PackageSheet";
 import PersonSheet from "@/components/PersonSheet";
 import { BotaoPrincipal } from "@/components/ui";
 import PixScreen from "@/components/PixScreen";
 import ProcessingScreen from "@/components/ProcessingScreen";
 import Skeleton from "@/components/Skeletons";
 import SuccessScreen, { type Pedido } from "@/components/SuccessScreen";
-import { PESSOAS, adicionar, diminuir, pacotePorId, remover, resumo, type Filtro, type Itens } from "@/lib/catalogo";
+import { LIMITE_POR_PACOTE, PESSOAS, adicionar, diminuir, pacotePorId, remover, resumo, type Filtro, type Itens } from "@/lib/catalogo";
 import { apagarCarrinho, lerCarrinho, salvarCarrinho } from "@/lib/carrinhoSalvo";
 import { PIX_FICTICIO, PROCESSANDO_MS, prepararTeclado, type MetodoId } from "@/lib/pagamento";
 
-type Tela = "home" | "catalogo" | "carrinho" | "processando" | "pix" | "concluido";
+type Tela = "home" | "catalogo" | "rapida" | "carrinho" | "processando" | "pix" | "concluido";
 
 const CARREGAMENTO_MS = 700;
 const PIX_VALIDADE_MS = 30 * 60 * 1000;
 
 /**
- * Fluxo: Home → Comprar → "Pra quem deseja comprar?" → Comprar consulta (+ detalhe do pacote)
- * → Revisar carrinho (método, resumo, Compre também) → Processando → Pix (QR) ou direto → Pagamento concluído.
+ * Fluxo: Home → Comprar → "Pra quem deseja comprar?" → Comprar consulta (galeria)
+ * → "Comprar agora" (compra imediata só do item, sem mexer no carrinho) ou "Adicionar item" → Revisar carrinho
+ * → Processando → Pix (QR) ou direto → Pagamento concluído.
  * Simulações: ?falha=1 recusa o pagamento com cartão ("Cartão recusado");
  * ?falhaSalvar=1 faz falhar o "Salvar cartão" no Novo cartão ("Falha ao adicionar o cartão"). Dá para usar os dois.
  * Cada avanço mostra um skeleton por ~700 ms (simula a busca de dados). O voltar do celular volta uma tela.
@@ -38,7 +39,10 @@ export default function Prototype() {
   const [pessoa, setPessoa] = useState(PESSOAS[0].id);
   const [itens, setItens] = useState<Itens>({});
   const [filtro, setFiltro] = useState<Filtro | null>(null);
-  const [detalhe, setDetalhe] = useState<string | null>(null);
+  /** Comprar agora: item e quantidade da compra imediata, separados do carrinho. */
+  const [rapida, setRapida] = useState<{ id: string; qtd: number } | null>(null);
+  /** Método e parcelas do carrinho, guardados enquanto o Comprar agora está aberto e devolvidos ao fechar. */
+  const pagamentoCarrinho = useRef<{ metodo: MetodoId | null; parcelas: number } | null>(null);
   const [metodo, setMetodo] = useState<MetodoId | null>(null);
   const [cartaoFinal, setCartaoFinal] = useState<string | null>(null);
   /** "Salvar cartão para compras futuras": sem marcar, o cartão vale só para esta compra. */
@@ -102,8 +106,18 @@ export default function Prototype() {
       setSheetFalha(false);
       clearTimeout(timerProcessa.current);
       if (pilha.current.length > 1) pilha.current.pop();
-      setTela(pilha.current[pilha.current.length - 1]);
-      setDetalhe(null);
+      const destino = pilha.current[pilha.current.length - 1];
+      /* saindo do Comprar agora (fechar, Limpar ou voltar): o carrinho volta com o método que tinha */
+      if (telaAtual.current === "rapida" && destino !== "pix") {
+        setRapida(null);
+        if (pagamentoCarrinho.current) {
+          setMetodo(pagamentoCarrinho.current.metodo);
+          setParcelas(pagamentoCarrinho.current.parcelas);
+          pagamentoCarrinho.current = null;
+        }
+        setAlertaN(0);
+      }
+      setTela(destino);
       setSheetCartao(false);
       setCarregando(false);
     };
@@ -119,7 +133,6 @@ export default function Prototype() {
   /** comSkeleton=false: telas que não buscam dados (Pix já vem do loading de processamento, Pagamento concluído). */
   const navegar = (t: Tela, comSkeleton = true) => {
     setTela(t);
-    setDetalhe(null);
     pilha.current.push(t);
     window.history.pushState(null, "");
     window.scrollTo(0, 0);
@@ -135,7 +148,6 @@ export default function Prototype() {
   };
 
   const fecharPessoa = useCallback(() => setSheetPessoa(false), []);
-  const fecharDetalhe = useCallback(() => setDetalhe(null), []);
   const fecharCartao = useCallback(() => setSheetCartao(false), []);
   const fecharTroca = useCallback(() => setSheetTroca(false), []);
   const fecharFalha = useCallback(() => setSheetFalha(false), []);
@@ -147,17 +159,22 @@ export default function Prototype() {
   };
 
   const acoes = {
-    onComprar: (id: string) => {
-      setItens((i) => adicionar(i, id));
-      if (tela === "catalogo") setDetalhe(id);
+    onComprarAgora: (id: string) => {
+      pagamentoCarrinho.current = { metodo, parcelas };
+      setMetodo(null);
+      setParcelas(1);
+      setAlertaN(0);
+      setRapida({ id, qtd: 1 });
+      navegar("rapida", false);
     },
     onMais: (id: string) => setItens((i) => adicionar(i, id)),
     onMenos: (id: string) => setItens((i) => diminuir(i, id)),
-    onRemover: (id: string) => {
-      setItens((i) => remover(i, id));
-      if (detalhe === id) setDetalhe(null);
-    },
+    onRemover: (id: string) => setItens((i) => remover(i, id)),
   };
+
+  /** Itens da compra em andamento: os do Comprar agora, se aberto; senão, os do carrinho. */
+  const ativos: Itens = rapida ? { [rapida.id]: rapida.qtd } : itens;
+  const mudarRapida = (d: number) => setRapida((r) => (r ? { ...r, qtd: Math.min(LIMITE_POR_PACOTE, Math.max(1, r.qtd + d)) } : r));
 
   const escolherMetodo = (m: OpcaoMetodo) => {
     if (m === "novo") {
@@ -171,19 +188,24 @@ export default function Prototype() {
   /** Mostra "Processando dados de pagamentos" (fora da pilha do voltar) e depois segue. */
   const processar = (depois: () => void) => {
     setTela("processando");
-    setDetalhe(null);
     window.scrollTo(0, 0);
     clearTimeout(timerProcessa.current);
     timerProcessa.current = setTimeout(depois, PROCESSANDO_MS);
   };
 
-  /** Conclui a compra: guarda o pedido para a tela de sucesso e esvazia o carrinho (inclusive o salvo). */
+  /** Conclui a compra: guarda o pedido para a tela de sucesso e esvazia o carrinho (inclusive o salvo). Comprar agora não mexe no carrinho. */
   const concluir = (m: MetodoId) => {
-    setPedido({ itens, metodo: m, cartaoFinal, parcelas });
+    setPedido({ itens: ativos, metodo: m, cartaoFinal, parcelas });
     if (!cartaoSalvo) setCartaoFinal(null); /* cartão não salvo some depois da compra */
-    setItens({});
-    apagarCarrinho();
+    if (rapida) {
+      setRapida(null);
+      pagamentoCarrinho.current = null;
+    } else {
+      setItens({});
+      apagarCarrinho();
+    }
     setMetodo(null);
+    setParcelas(1);
     pilha.current = ["home"]; /* o voltar a partir daqui leva para a Home, não de volta ao pagamento */
     navegar("concluido", false);
   };
@@ -199,13 +221,13 @@ export default function Prototype() {
     const falhar = metodo === "cartao" && new URLSearchParams(window.location.search).has("falha");
     processar(() => {
       if (!falhar) return concluir(metodo);
-      setTela("carrinho");
+      setTela(rapida ? "rapida" : "carrinho");
       setCarregando(false);
       setSheetFalha(true);
     });
   };
 
-  const pacoteAberto = detalhe ? pacotePorId(detalhe) : undefined;
+  const pacoteRapida = rapida ? pacotePorId(rapida.id) : undefined;
 
   return (
     <main className="relative mx-auto min-h-dvh w-full max-w-[430px] overflow-x-clip bg-white">
@@ -250,26 +272,31 @@ export default function Prototype() {
           <CatalogScreen
             itens={itens}
             filtro={filtro}
-            onFiltro={(f) => setFiltro((atual) => (atual === f ? null : f))}
-            onAbrir={setDetalhe}
+            onFiltro={setFiltro}
             onVoltar={voltar}
             onCarrinho={() => navegar("carrinho")}
             {...acoes}
           />
-          {pacoteAberto && (itens[pacoteAberto.id] ?? 0) > 0 && (
-            <PackageSheet
-              pacote={pacoteAberto}
-              itens={itens}
-              onMais={() => acoes.onMais(pacoteAberto.id)}
-              onMenos={() => acoes.onMenos(pacoteAberto.id)}
-              onLimpar={() => acoes.onRemover(pacoteAberto.id)}
-              onFechar={fecharDetalhe}
-              onCarrinho={() => navegar("carrinho")}
-            />
-          )}
+
         </>
-      ) : tela === "carrinho" ? (
+      ) : tela === "carrinho" || tela === "rapida" ? (
         <>
+          {tela === "rapida" && pacoteRapida && rapida ? (
+            <BuyNowScreen
+              pacote={pacoteRapida}
+              qtd={rapida.qtd}
+              metodo={metodo}
+              cartaoFinal={cartaoFinal}
+              parcelas={parcelas}
+              alertaN={alertaN}
+              onMais={() => mudarRapida(1)}
+              onMenos={() => mudarRapida(-1)}
+              onFechar={voltar}
+              onMetodo={escolherMetodo}
+              onTrocarMetodo={() => setSheetTroca(true)}
+              onCheckout={checkout}
+            />
+          ) : (
           <CartScreen
             itens={itens}
             metodo={metodo}
@@ -282,9 +309,10 @@ export default function Prototype() {
             onCheckout={checkout}
             {...acoes}
           />
+          )}
           {sheetCartao && (
             <NewCardSheet
-              totalCentavos={resumo(itens).totalPorCentavos}
+              totalCentavos={resumo(ativos).totalPorCentavos}
               parcelas={parcelas}
               onParcelas={setParcelas}
               onFechar={fecharCartao}
@@ -301,7 +329,7 @@ export default function Prototype() {
             <ChangeMethodSheet
               cartaoFinal={cartaoFinal}
               metodoAtual={metodo}
-              totalCentavos={resumo(itens).totalPorCentavos}
+              totalCentavos={resumo(ativos).totalPorCentavos}
               parcelas={parcelas}
               onParcelas={setParcelas}
               onFechar={fecharTroca}
@@ -323,7 +351,7 @@ export default function Prototype() {
       ) : (
         <>
         <PixScreen
-          totalCentavos={resumo(itens).totalPorCentavos}
+          totalCentavos={resumo(ativos).totalPorCentavos}
           expiraEm={pixExpira}
           onVoltar={() => setSheetSairPix(true)}
           onCopiar={() => {
