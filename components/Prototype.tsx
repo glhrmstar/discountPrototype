@@ -135,7 +135,7 @@ export default function Prototype() {
     setTela(t);
     pilha.current.push(t);
     window.history.pushState(null, "");
-    window.scrollTo(0, 0);
+    if (t !== "rapida") window.scrollTo(0, 0); /* Comprar agora abre por cima da galeria: mantém a rolagem dela */
     if (comSkeleton) carregar();
     else setCarregando(false);
   };
@@ -279,7 +279,7 @@ export default function Prototype() {
             />
           )}
         </>
-      ) : tela === "catalogo" ? (
+      ) : tela === "catalogo" || (tela === "rapida" && !rapida) ? (
         <>
           <CatalogScreen
             itens={itens}
@@ -294,6 +294,9 @@ export default function Prototype() {
       ) : tela === "carrinho" || tela === "rapida" ? (
         <>
           {tela === "rapida" && pacoteRapida && rapida ? (
+            <>
+            {/* Comprar agora é um bottom sheet: a galeria continua atrás, escurecida */}
+            <CatalogScreen itens={itens} filtro={filtro} onFiltro={setFiltro} onVoltar={voltar} onCarrinho={() => navegar("carrinho")} {...acoes} />
             <BuyNowScreen
               pacote={pacoteRapida}
               qtd={rapida.qtd}
@@ -308,6 +311,7 @@ export default function Prototype() {
               onTrocarMetodo={() => setSheetTroca(true)}
               onCheckout={checkout}
             />
+            </>
           ) : (
           <CartScreen
             itens={itens}
