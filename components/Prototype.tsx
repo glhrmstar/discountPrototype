@@ -158,6 +158,18 @@ export default function Prototype() {
     window.history.back();
   };
 
+  /** Tira do carrinho; se ele ficar vazio na tela Revisar carrinho, volta para a galeria (sem estado vazio). */
+  const tirar = (novos: Itens) => {
+    setItens(novos);
+    if (tela !== "carrinho" || resumo(novos).quantidade > 0) return;
+    setMetodo(null);
+    setParcelas(1);
+    setAlertaN(0);
+    setFiltro(null);
+    if (pilha.current[pilha.current.length - 2] === "catalogo") voltar();
+    else navegar("catalogo");
+  };
+
   const acoes = {
     onComprarAgora: (id: string) => {
       pagamentoCarrinho.current = { metodo, parcelas };
@@ -168,8 +180,8 @@ export default function Prototype() {
       navegar("rapida", false);
     },
     onMais: (id: string) => setItens((i) => adicionar(i, id)),
-    onMenos: (id: string) => setItens((i) => diminuir(i, id)),
-    onRemover: (id: string) => setItens((i) => remover(i, id)),
+    onMenos: (id: string) => tirar(diminuir(itens, id)),
+    onRemover: (id: string) => tirar(remover(itens, id)),
   };
 
   /** Itens da compra em andamento: os do Comprar agora, se aberto; senão, os do carrinho. */
