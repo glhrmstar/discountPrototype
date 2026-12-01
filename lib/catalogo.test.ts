@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   consultasPorEspecialidade,
-  rotuloConsultas,
+  rotuloSessoes,
   LIMITE_POR_PACOTE,
   PACOTES,
   adicionar,
@@ -149,8 +149,8 @@ describe("consultasPorEspecialidade", () => {
     expect(consultasPorEspecialidade({ nada: 2, psicologia: 0 })).toEqual([]);
   });
   it("rótulo singular e plural", () => {
-    expect(rotuloConsultas(1)).toBe("1 Consulta");
-    expect(rotuloConsultas(3)).toBe("3 Consultas");
+    expect(rotuloSessoes(1)).toBe("1 sessão");
+    expect(rotuloSessoes(3)).toBe("3 sessões");
   });
 });
 

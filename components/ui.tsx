@@ -83,7 +83,7 @@ export function Progresso({ pacote, qtd, pequeno }: { pacote: Pacote; qtd: numbe
       <p className={pequeno ? "text-sm leading-[1.5]" : "text-xl leading-[1.5]"}>
         {prox ? (
           <>
-            Adicione mais {prox.faltam} {prox.faltam === 1 ? "consulta" : "consultas"}{quebra}e pague <b className="font-bold">{formatarBRL(precoUnitario(pacote, qtd + prox.faltam))} por cada consulta</b>
+            Adicione mais {prox.faltam} {prox.faltam === 1 ? "consulta" : "consultas"}{quebra}e pague <b className="font-bold">{formatarBRL(precoUnitario(pacote, qtd + prox.faltam))} por cada uma</b>
           </>
         ) : (
           <>
