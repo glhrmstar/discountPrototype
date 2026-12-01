@@ -1,9 +1,10 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { degrade } from "@/components/CatalogScreen";
 import { MetodoPagamento, PrecoOriginal, ResumoValores, type OpcaoMetodo } from "@/components/CartScreen";
 import Icon from "@/components/Icon";
-import { BarraInferior, Progresso, SeloItem, Stepper } from "@/components/ui";
+import { Progresso, SeloItem, Stepper } from "@/components/ui";
 import { ehIndividual, nomeItem, precoExibido, resumo, rotuloTipo, type Pacote } from "@/lib/catalogo";
 import type { MetodoId } from "@/lib/pagamento";
 
@@ -24,6 +25,10 @@ type Props = {
 };
 
 /**
+ * Bottom sheet quase em tela cheia (72px abaixo do topo), sobre a galeria escurecida: o conteúdo rola por dentro e
+ * "Confirmar e pagar" fica fixo no rodapé. Fecha pelo X, Limpar, lixeira, toque fora ou Esc.
+ * As gavetas de pagamento (z-20/30) abrem por cima dele (z-[11]/z-[12], acima da barra inferior z-10).
+ *
  * Tela 4 — "Comprar agora" (Figma 245:1533 · 245:1721 · 246:1831): compra imediata só deste item, sem mexer no carrinho.
  * Usa os mesmos blocos do carrinho (resumo dos valores, método de pagamento e gavetas de pagamento).
  */
@@ -31,12 +36,41 @@ export default function BuyNowScreen({ pacote: p, qtd, metodo, cartaoFinal, parc
   const itens = { [p.id]: qtd };
   const v = precoExibido(p, qtd);
   const nome = nomeItem(p);
+  const fechar = useRef<HTMLButtonElement>(null);
+  const aoFechar = useRef(onFechar);
+  useEffect(() => {
+    aoFechar.current = onFechar;
+  });
+
+  /* trava a rolagem da galeria, foca o X e fecha com Esc (só quando nenhuma gaveta de pagamento está aberta por cima) */
+  useEffect(() => {
+    const anterior = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    fechar.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented && document.querySelectorAll('[role="dialog"][aria-modal="true"]').length === 1) aoFechar.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = anterior;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
 
   return (
-    <div role="dialog" aria-label={`Comprar agora: ${nome}`} className="flex animate-sheet-up flex-col gap-8 px-4 pt-4 pb-[calc(120px+env(safe-area-inset-bottom))] leading-[normal]">
+    <>
+    <div className="fixed inset-0 z-[11] animate-fade-in bg-black/50" onClick={onFechar} aria-hidden />
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Comprar agora: ${nome}`}
+      className="fixed inset-x-0 top-[calc(72px+env(safe-area-inset-top))] bottom-0 z-[12] mx-auto flex w-full max-w-[430px] animate-sheet-up flex-col overflow-hidden rounded-t-3xl bg-white leading-[normal]"
+    >
+    <span aria-hidden className="mx-auto mt-2 h-[5px] w-9 flex-none rounded-full bg-[#dcdcdc]" />
+    <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto overscroll-contain px-4 pt-2 pb-8">
       <div className="flex flex-col gap-4">
         <div className="flex justify-end">
-          <button type="button" onClick={onFechar} aria-label="Fechar" className="-m-2 p-2">
+          <button ref={fechar} type="button" onClick={onFechar} aria-label="Fechar" className="-m-2 p-2">
             <Icon name="fechar" size={24} />
           </button>
         </div>
@@ -80,9 +114,11 @@ export default function BuyNowScreen({ pacote: p, qtd, metodo, cartaoFinal, parc
         onTrocarMetodo={onTrocarMetodo}
       />
 
-      <BarraInferior>
-        <button type="button" onClick={onCheckout} className="h-12 w-full rounded-lg bg-cta text-base font-semibold text-white">Confirmar e pagar</button>
-      </BarraInferior>
     </div>
+    <div className="flex-none border-t border-divisoria/20 bg-white px-4 pt-2 pb-[calc(16px+env(safe-area-inset-bottom))]">
+      <button type="button" onClick={onCheckout} className="h-12 w-full rounded-lg bg-cta text-base font-semibold text-white">Confirmar e pagar</button>
+    </div>
+    </div>
+    </>
   );
 }
