@@ -12,8 +12,10 @@ export type Filtro = "promo" | "consulta" | "combo";
 
 export type Pacote = {
   id: string;
-  /** Rótulo do combo ("COMBO" ou nome próprio, como "Check-up"). Com tag: combo com desconto fixo; sem tag: consulta avulsa. */
+  /** Rótulo do tipo ("COMBO"). Com tag: combo com desconto fixo; sem tag: consulta avulsa. */
   tag?: string;
+  /** Nome comercial do combo, mostrado abaixo do preço no card (ex.: "Terapia em dia"). */
+  nome?: string;
   /**
    * Consultas incluídas em 1 unidade, uma por linha (o card reserva sempre duas linhas).
    * Pacotes: "<n> <Especialidade>". Individuais: só o nome. Fixas: não mudam com a quantidade no carrinho.
@@ -44,20 +46,20 @@ export const PESSOAS: readonly Pessoa[] = [
  */
 export const PACOTES: readonly Pacote[] = [
   { id: "nutricionista", linhas: ["Nutricionista"], precoDeCentavos: 5990, precoPorCentavos: 5990 },
-  { id: "terapia-em-dia", tag: "COMBO", linhas: ["2 Psicologias"], precoDeCentavos: 19980, precoPorCentavos: 9990 },
+  { id: "terapia-em-dia", tag: "COMBO", nome: "Terapia em dia", linhas: ["2 Psicologias"], precoDeCentavos: 19980, precoPorCentavos: 9990 },
   { id: "psiquiatria", linhas: ["Psiquiatria"], precoDeCentavos: 18890, precoPorCentavos: 18890 },
   { id: "psicologia", linhas: ["Psicologia"], precoDeCentavos: 4990, precoPorCentavos: 4990 },
   { id: "clinico-geral", linhas: ["Clínico geral"], precoDeCentavos: 4990, precoPorCentavos: 4990 },
   { id: "especialista", linhas: ["Especialista"], precoDeCentavos: 11997, precoPorCentavos: 11997 },
-  { id: "mental", tag: "COMBO", linhas: ["1 Psiquiatria", "2 Psicologias"], precoDeCentavos: 40967, precoPorCentavos: 24990 },
-  { id: "equilibrio", tag: "COMBO", linhas: ["1 Endócrino", "1 Nutri"], precoDeCentavos: 21039, precoPorCentavos: 15990 },
-  { id: "check-up", tag: "Check-up", linhas: ["1 Clínico geral", "1 Nutri"], precoDeCentavos: 16980, precoPorCentavos: 8490 },
+  { id: "mental", tag: "COMBO", nome: "Mente Intensivo", linhas: ["1 Psiquiatria", "2 Psicologias"], precoDeCentavos: 40967, precoPorCentavos: 24990 },
+  { id: "equilibrio", tag: "COMBO", nome: "Equilíbrio Metabólico", linhas: ["1 Endócrino", "1 Nutri"], precoDeCentavos: 21039, precoPorCentavos: 15990 },
+  { id: "check-up", tag: "COMBO", nome: "Check-up Nutri", linhas: ["1 Clínico geral", "1 Nutri"], precoDeCentavos: 16980, precoPorCentavos: 8490 },
 ];
 
 export const pacotePorId = (id: string) => PACOTES.find((p) => p.id === id);
 export const ehIndividual = (p: Pacote) => !p.tag;
 /** Nome acessível do item: vários combos têm a mesma tag ("COMBO"), então o nome lista as consultas. */
-export const nomeItem = (p: Pacote) => (p.tag ? `Combo ${p.linhas.join(" e ")}` : p.linhas[0]);
+export const nomeItem = (p: Pacote) => (p.tag ? `${p.nome ?? "Combo"}: ${p.linhas.join(" e ")}` : p.linhas[0]);
 /** Rótulo de tipo mostrado nos cards: "CONSULTA" (avulsa, laranja) ou o rótulo do combo (roxo). */
 export const rotuloTipo = (p: Pacote) => p.tag ?? "CONSULTA";
 /** Quantas consultas vieram de pacotes e quantas de avulsas. Define a cor das cartas da tela de conclusão. */
