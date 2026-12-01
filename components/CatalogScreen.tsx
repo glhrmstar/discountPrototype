@@ -15,7 +15,7 @@ export type AcoesItem = {
 
 type Props = AcoesItem & {
   itens: Itens;
-  /** null = Destaques (padrão). */
+  /** null = sem filtro: galeria na ordem padrão (destaques). */
   filtro: Filtro | null;
   onFiltro: (f: Filtro | null) => void;
   onVoltar: () => void;
@@ -63,17 +63,27 @@ export default function CatalogScreen({ itens, filtro, onFiltro, onVoltar, onCar
       <Header titulo="Comprar consulta" onVoltar={onVoltar} />
       <h2 className="text-2xl font-semibold">Selecione as consultas que deseja comprar</h2>
 
-      {/* Destaques (padrão), Promoções e "Filtrar por" (Consulta ou Combo) */}
+      {/*
+        A galeria já abre na ordem padrão (destaques); os filtros são Promoções e "Filtrar por" (Consulta ou Combo).
+        Filtro ativo: borda preta e um X ao lado para desmarcar e voltar à galeria padrão.
+      */}
       <div className="flex gap-2" role="group" aria-label="Filtros">
-        <button type="button" aria-pressed={!filtro} onClick={() => onFiltro(null)} className={chip(!filtro)}>Destaques</button>
-        <button type="button" aria-pressed={filtro === "promo"} onClick={() => onFiltro("promo")} className={chip(filtro === "promo")}>Promoções</button>
+        {filtro === "promo" ? (
+          <ChipAtivo rotulo="Promoções" onLimpar={() => onFiltro(null)} />
+        ) : (
+          <button type="button" aria-pressed={false} onClick={() => onFiltro("promo")} className={chip(false)}>Promoções</button>
+        )}
         <div ref={menu} className="relative">
-          <button type="button" aria-haspopup="listbox" aria-expanded={aberto} onClick={() => setAberto((a) => !a)} className={chip(!!tipo)}>
-            {tipo?.rotulo ?? "Filtrar por"}
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
-              <path d="M3 6l5 5 5-5" stroke="#000" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
+          {tipo ? (
+            <ChipAtivo rotulo={tipo.rotulo} onAbrir={() => setAberto((a) => !a)} aberto={aberto} onLimpar={() => { setAberto(false); onFiltro(null); }} />
+          ) : (
+            <button type="button" aria-haspopup="listbox" aria-expanded={aberto} onClick={() => setAberto((a) => !a)} className={chip(false)}>
+              Filtrar por
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+                <path d="M3 6l5 5 5-5" stroke="#000" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
           {aberto && (
             <div role="listbox" aria-label="Filtrar por" className="absolute top-[calc(100%+8px)] left-0 z-10 flex min-w-40 flex-col rounded-xl border border-[#dcdcdc] bg-white p-1 shadow-[0_8px_24px_rgba(0,0,0,.08)]">
               {TIPOS.map((t) => (
@@ -83,7 +93,7 @@ export default function CatalogScreen({ itens, filtro, onFiltro, onVoltar, onCar
                   role="option"
                   aria-selected={filtro === t.id}
                   onClick={() => {
-                    /* tocar de novo no tipo marcado volta para Destaques */
+                    /* tocar de novo no tipo marcado desmarca */
                     onFiltro(filtro === t.id ? null : t.id);
                     setAberto(false);
                   }}
@@ -116,6 +126,27 @@ export default function CatalogScreen({ itens, filtro, onFiltro, onVoltar, onCar
   );
 }
 
+/**
+ * Chip de filtro ativo: borda preta e um X para desmarcar. O rótulo e o X são botões separados
+ * (um botão não pode ficar dentro do outro); no "Filtrar por", o rótulo reabre a lista.
+ */
+function ChipAtivo({ rotulo, onLimpar, onAbrir, aberto }: { rotulo: string; onLimpar: () => void; onAbrir?: () => void; aberto?: boolean }) {
+  return (
+    <span className="flex items-center gap-2.5 rounded-full border border-black bg-white py-2.5 pr-2.5 pl-2.5 text-xs whitespace-nowrap">
+      {onAbrir ? (
+        <button type="button" aria-haspopup="listbox" aria-expanded={aberto} aria-label={`Filtrar por: ${rotulo}`} onClick={onAbrir}>{rotulo}</button>
+      ) : (
+        <span aria-current="true">{rotulo}</span>
+      )}
+      <button type="button" onClick={onLimpar} aria-label={`Limpar filtro ${rotulo}`} className="-m-1 grid place-items-center p-1">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+          <path d="M4 4l8 8M12 4l-8 8" stroke="#000" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      </button>
+    </span>
+  );
+}
+
 type CardProps = AcoesItem & { pacote: Pacote; qtd: number; className?: string };
 
 /**
@@ -135,12 +166,18 @@ export function PacoteCard({ pacote: p, qtd, onComprarAgora, onMais, onMenos, on
         </div>
       </div>
       <div className="flex flex-col gap-4 p-3">
-        <div className="flex min-h-9 items-center justify-between gap-1">
-          <div className="flex flex-col gap-2 leading-none whitespace-nowrap">
-            {un.deCentavos > un.porCentavos && <s className="text-xs text-muted">{formatarBRL(un.deCentavos)}</s>}
+        {/*
+          Altura igual em todos os cards: selo (12px) sempre em cima do preço, e a linha do preço riscado
+          fica reservada mesmo sem desconto. Riscado e preço a 4px um do outro.
+        */}
+        <div className="flex flex-col items-start gap-2">
+          <SeloItem pacote={p} />
+          <div className="flex flex-col gap-1 leading-none whitespace-nowrap">
+            <s className={`text-xs text-muted ${un.deCentavos > un.porCentavos ? "" : "invisible"}`} aria-hidden={un.deCentavos <= un.porCentavos}>
+              {formatarBRL(un.deCentavos)}
+            </s>
             <span className="text-base font-semibold text-black">{formatarBRL(un.porCentavos)}</span>
           </div>
-          <SeloItem pacote={p} mini />
         </div>
         <div className="flex flex-col gap-2">
           <button type="button" onClick={() => onComprarAgora(p.id)} className="flex h-10 w-full items-center justify-center rounded-lg bg-cta px-4 text-sm font-medium whitespace-nowrap text-white">

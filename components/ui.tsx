@@ -15,19 +15,19 @@ import {
   type Pacote,
 } from "@/lib/catalogo";
 
-/** Selo verde "50% OFF". mini: 8px (card da galeria). */
-export function Selo({ pct, mini }: { pct: number; mini?: boolean }) {
-  return <span className={`rounded-full bg-ok px-2 py-1 font-bold whitespace-nowrap text-white ${mini ? "text-[8px]" : "text-xs"}`}>{pct}% OFF</span>;
+/** Selo verde "50% OFF" (12px em todas as telas). */
+export function Selo({ pct }: { pct: number }) {
+  return <span className="rounded-full bg-ok px-2 py-1 text-xs font-bold whitespace-nowrap text-white">{pct}% OFF</span>;
 }
 
 /** Selo dourado das consultas avulsas: o desconto progressivo chega até a última faixa ("ATÉ 30% OFF"). */
-export function SeloAte({ mini }: { mini?: boolean }) {
-  return <span className={`rounded-full bg-ouro px-2 py-1 font-bold whitespace-nowrap text-white ${mini ? "text-[8px]" : "text-xs"}`}>ATÉ {FAIXAS[FAIXAS.length - 1][1]}% OFF</span>;
+export function SeloAte() {
+  return <span className="rounded-full bg-ouro px-2 py-1 text-xs font-bold whitespace-nowrap text-white">ATÉ {FAIXAS[FAIXAS.length - 1][1]}% OFF</span>;
 }
 
 /** Selo do item: % OFF verde no combo, "ATÉ 30% OFF" dourado na consulta avulsa. */
-export function SeloItem({ pacote: p, mini }: { pacote: Pacote; mini?: boolean }) {
-  return p.tag ? <Selo pct={percentualDesconto(p)} mini={mini} /> : <SeloAte mini={mini} />;
+export function SeloItem({ pacote: p }: { pacote: Pacote }) {
+  return p.tag ? <Selo pct={percentualDesconto(p)} /> : <SeloAte />;
 }
 
 type StepperProps = {
@@ -83,7 +83,7 @@ export function Progresso({ pacote, qtd, pequeno }: { pacote: Pacote; qtd: numbe
       <p className={pequeno ? "text-sm leading-[1.5]" : "text-xl leading-[1.5]"}>
         {prox ? (
           <>
-            Adicione mais {prox.faltam} {prox.faltam === 1 ? "consulta" : "consultas"}{quebra}e pague <b className="font-bold">{formatarBRL(precoUnitario(pacote, qtd + prox.faltam))} por consulta</b>
+            Adicione mais {prox.faltam} {prox.faltam === 1 ? "consulta" : "consultas"}{quebra}e pague <b className="font-bold">{formatarBRL(precoUnitario(pacote, qtd + prox.faltam))} por cada consulta</b>
           </>
         ) : (
           <>
