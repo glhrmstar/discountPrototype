@@ -49,7 +49,7 @@ describe("vitrine", () => {
     expect(consultasPorTipo({ psicologia: 2 })).toEqual({ pacote: 0, avulsa: 2 });
     expect(consultasPorTipo({ mental: 1, nutricionista: 2 })).toEqual({ pacote: 3, avulsa: 2 });
     expect(consultasPorTipo({ "check-up": 2, mental: 0 })).toEqual({ pacote: 4, avulsa: 0 });
-    expect(nomeItem(pacotePorId("mental")!)).toBe("Combo 1 Psiquiatria e 2 Psicologias");
+    expect(nomeItem(pacotePorId("mental")!)).toBe("Mente Intensivo: 1 Psiquiatria e 2 Psicologias");
     expect(nomeItem(pacotePorId("psicologia")!)).toBe("Psicologia");
   });
 });
