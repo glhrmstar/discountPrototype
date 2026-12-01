@@ -157,7 +157,6 @@ export default function CartScreen({ itens, metodo, cartaoFinal, parcelas, alert
       <Header titulo="Revisar carrinho" onVoltar={onVoltar} />
 
       <section aria-label="Consultas no carrinho" className="flex flex-col gap-8 border-b border-[#dcdcdc] pb-8">
-        {ids.length === 0 && <p className="rounded-xl border border-dashed border-[#dcdcdc] p-6 text-center text-sm text-muted">Seu carrinho está vazio.</p>}
         {ids.map((id, n) => {
           const p = pacotePorId(id)!;
           const qtd = itens[id];
