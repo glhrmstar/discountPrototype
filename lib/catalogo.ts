@@ -5,7 +5,7 @@
  */
 
 /**
- * Filtros da galeria (Figma 242:1271). null = Destaques (padrão: tudo, na ordem de vendas).
+ * Filtros da galeria (Figma 242:1271). null = sem filtro: tudo, na ordem de vendas (destaques).
  * "promo" = Promoções (combos com selo verde de % OFF); "consulta" e "combo" vêm do "Filtrar por".
  */
 export type Filtro = "promo" | "consulta" | "combo";
@@ -121,7 +121,7 @@ export function precoExibido(p: Pacote, qtd: number): { deCentavos: number; porC
   return ehIndividual(p) ? { deCentavos: p.precoDeCentavos, porCentavos: precoUnitario(p, qtd) } : precoItem(p, qtd);
 }
 
-/** null = Destaques (tudo); Promoções = combos com desconto; Consulta = avulsas; Combo = com tag. */
+/** null = sem filtro (tudo); Promoções = combos com desconto; Consulta = avulsas; Combo = com tag. */
 export function filtrar(pacotes: readonly Pacote[], filtro: Filtro | null): Pacote[] {
   if (filtro === "promo") return pacotes.filter((p) => !!p.tag && percentualDesconto(p) > 0);
   if (filtro === "consulta") return pacotes.filter((p) => !p.tag);
