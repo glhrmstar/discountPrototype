@@ -24,8 +24,8 @@ type Props = AcoesItem & {
 
 /** Opções do "Filtrar por", com a cor do tipo. */
 const TIPOS: { id: Filtro; rotulo: string; cor: string }[] = [
-  { id: "consulta", rotulo: "Consulta", cor: "#ffc992" },
-  { id: "combo", rotulo: "Combo", cor: "#ebd7fe" },
+  { id: "consulta", rotulo: "Consultas", cor: "#ffc992" },
+  { id: "combo", rotulo: "Combos", cor: "#ebd7fe" },
 ];
 
 /** Degradês por tipo: laranja = consulta avulsa, roxo = combo (mesmas paradas). */

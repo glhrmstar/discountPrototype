@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { iconeMetodo } from "@/components/CartScreen";
 import { BarraInferior } from "@/components/ui";
-import { consultasPorEspecialidade, consultasPorTipo, formatarBRL, resumo, rotuloConsultas, type Itens } from "@/lib/catalogo";
+import { consultasPorEspecialidade, consultasPorTipo, formatarBRL, resumo, rotuloSessoes, type Itens } from "@/lib/catalogo";
 import { CARTA, montarLeque } from "@/lib/leque";
 import { valorParcela, type MetodoId } from "@/lib/pagamento";
 
@@ -48,7 +48,7 @@ export default function SuccessScreen({ pedido, onVoltar, onAgendar }: Props) {
         <h2 id="consultas-titulo" className="text-base font-semibold">Consultas</h2>
         <ul aria-labelledby="consultas-titulo" className="flex flex-col divide-y divide-[#dcdcdc] overflow-hidden rounded-xl border border-[#dcdcdc] text-base">
           {consultas.map(([nome, n]) => (
-            <li key={nome} className={linha}><span className="min-w-0 flex-1">{nome}</span><span className="whitespace-nowrap">{rotuloConsultas(n)}</span></li>
+            <li key={nome} className={linha}><span className="min-w-0 flex-1">{nome}</span><span className="whitespace-nowrap">{rotuloSessoes(n)}</span></li>
           ))}
         </ul>
       </section>

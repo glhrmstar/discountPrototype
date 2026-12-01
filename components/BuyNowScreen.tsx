@@ -47,7 +47,8 @@ export default function BuyNowScreen({ pacote: p, qtd, metodo, cartaoFinal, parc
             style={{ background: degrade(!!p.tag, 169.67) }}
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold whitespace-nowrap">{rotuloTipo(p)}</span>
+              {/* no Comprar agora o combo mostra o nome comercial (ex.: TERAPIA EM DIA); na galeria continua "COMBO" */}
+              <span className="text-xs font-bold whitespace-nowrap">{p.tag && p.nome ? p.nome.toUpperCase() : rotuloTipo(p)}</span>
               <SeloItem pacote={p} />
             </div>
             <div className="flex flex-1 flex-col justify-center gap-4 text-[32px] leading-none">

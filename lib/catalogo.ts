@@ -203,5 +203,5 @@ export function consultasPorEspecialidade(itens: Itens, pacotes: readonly Pacote
   return [...total];
 }
 
-export const rotuloConsultas = (n: number) => `${n} ${n === 1 ? "Consulta" : "Consultas"}`;
+export const rotuloSessoes = (n: number) => `${n} ${n === 1 ? "sessão" : "sessões"}`;
 
