@@ -15,19 +15,19 @@ import {
   type Pacote,
 } from "@/lib/catalogo";
 
-/** Selo verde "50% OFF" (12px em todas as telas). */
-export function Selo({ pct }: { pct: number }) {
-  return <span className="rounded-full bg-ok px-2 py-1 text-xs font-bold whitespace-nowrap text-white">{pct}% OFF</span>;
+/** Selo verde "50% OFF". 12px por padrão; grande: 14px (Comprar agora). */
+export function Selo({ pct, grande }: { pct: number; grande?: boolean }) {
+  return <span className={`rounded-full bg-ok px-2 py-1 font-bold whitespace-nowrap text-white ${grande ? "text-sm" : "text-xs"}`}>{pct}% OFF</span>;
 }
 
 /** Selo dourado das consultas avulsas: o desconto progressivo chega até a última faixa ("ATÉ 30% OFF"). */
-export function SeloAte() {
-  return <span className="rounded-full bg-ouro px-2 py-1 text-xs font-bold whitespace-nowrap text-white">ATÉ {FAIXAS[FAIXAS.length - 1][1]}% OFF</span>;
+export function SeloAte({ grande }: { grande?: boolean }) {
+  return <span className={`rounded-full bg-ouro px-2 py-1 font-bold whitespace-nowrap text-white ${grande ? "text-sm" : "text-xs"}`}>ATÉ {FAIXAS[FAIXAS.length - 1][1]}% OFF</span>;
 }
 
 /** Selo do item: % OFF verde no combo, "ATÉ 30% OFF" dourado na consulta avulsa. */
-export function SeloItem({ pacote: p }: { pacote: Pacote }) {
-  return p.tag ? <Selo pct={percentualDesconto(p)} /> : <SeloAte />;
+export function SeloItem({ pacote: p, grande }: { pacote: Pacote; grande?: boolean }) {
+  return p.tag ? <Selo pct={percentualDesconto(p)} grande={grande} /> : <SeloAte grande={grande} />;
 }
 
 type StepperProps = {

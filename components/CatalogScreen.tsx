@@ -140,16 +140,10 @@ export function PacoteCard({ pacote: p, qtd, onComprarAgora, onMais, onMenos, on
       </div>
       {/* 10px nas laterais: preço de 20px + riscado cabem numa linha no card de 175px */}
       <div className="flex flex-1 flex-col gap-4 px-2.5 py-3">
-        <div className="flex flex-col gap-1.5">
-          {/* preço real e, à direita, o riscado; em telas estreitas o riscado desce */}
-          <div className="flex flex-wrap items-baseline gap-x-1 gap-y-0.5 leading-none whitespace-nowrap">
-            <span className="text-xl font-semibold text-black">{formatarBRL(un.porCentavos)}</span>
-            {un.deCentavos > un.porCentavos && <s className="text-xs text-muted">{formatarBRL(un.deCentavos)}</s>}
-          </div>
-          {/* nome do combo; na consulta avulsa o espaço fica reservado para os cards terem a mesma altura */}
-          <span className={`truncate text-sm leading-[18px] font-semibold text-black ${p.nome ? "" : "invisible"}`} aria-hidden={!p.nome}>
-            {p.nome ?? "\u00a0"}
-          </span>
+        {/* preço real e, à direita, o riscado; em telas estreitas o riscado desce */}
+        <div className="flex flex-wrap items-baseline gap-x-1 gap-y-0.5 leading-none whitespace-nowrap">
+          <span className="text-xl font-semibold text-black">{formatarBRL(un.porCentavos)}</span>
+          {un.deCentavos > un.porCentavos && <s className="text-xs text-muted">{formatarBRL(un.deCentavos)}</s>}
         </div>
         {/* botões no pé: cards da mesma linha ficam com a mesma altura mesmo se o preço quebrar */}
         <div className="mt-auto flex flex-col gap-2">

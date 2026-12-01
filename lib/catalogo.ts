@@ -14,7 +14,7 @@ export type Pacote = {
   id: string;
   /** Rótulo do tipo ("COMBO"). Com tag: combo com desconto fixo; sem tag: consulta avulsa. */
   tag?: string;
-  /** Nome comercial do combo, mostrado abaixo do preço no card (ex.: "Terapia em dia"). */
+  /** Nome comercial do combo (ex.: "Terapia em dia"): tag do topo no Comprar agora e nome acessível. */
   nome?: string;
   /**
    * Consultas incluídas em 1 unidade, uma por linha (o card reserva sempre duas linhas).
